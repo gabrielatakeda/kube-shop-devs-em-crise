@@ -1,6 +1,4 @@
-# ADR-XXX: Estratégia de backup
-
-> Renumerar seguindo a sequência dos ADRs da Entrega 1.
+# ADR-E2-03: Estratégia de backup
 
 - **Status:** aceita (política mínima implantada; política GFS planejada)
 - **Data:** 18/11/2026

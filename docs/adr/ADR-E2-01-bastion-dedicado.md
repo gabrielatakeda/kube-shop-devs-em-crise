@@ -1,10 +1,8 @@
-# ADR-XXX: Bastion dedicado como único ponto de entrada SSH
-
-> Renumerar seguindo a sequência dos ADRs da Entrega 1.
+# ADR-E2-01: Bastion dedicado como único ponto de entrada SSH
 
 - **Status:** aceita
 - **Data:** 18/11/2026
-- **Substitui:** versão anterior do projeto em que a VM da aplicação também era o bastion (registrar em `docs/errata.md` se a Entrega 1 previa outra solução)
+- **Substitui:** versão anterior do projeto em que a VM da aplicação também era o bastion (registrado em `docs/errata.md`)
 
 ## Contexto
 

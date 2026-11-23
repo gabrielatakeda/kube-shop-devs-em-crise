@@ -1,6 +1,4 @@
-# ADR-XXX: Pipeline com usuário IAM dedicado e SSH temporário via bastion
-
-> Renumerar seguindo a sequência dos ADRs da Entrega 1.
+# ADR-E2-02: Pipeline com usuário IAM dedicado e SSH temporário via bastion
 
 - **Status:** aceita
 - **Data:** 18/11/2026

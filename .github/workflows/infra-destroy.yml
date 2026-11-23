@@ -86,7 +86,7 @@ jobs:
           jq -n --arg region "$AWS_REGION" --arg az "${AWS_REGION}a" --arg env "$IN_ENVIRONMENT" \
                 --arg cidrs "${SSH_CIDR:-192.0.2.1/32}" --arg key "$SSH_PUBLIC_KEY" \
             '{region: $region, availability_zone: $az, environment: $env,
-              ssh_allowed_cidrs: ($cidrs | split(",") | map(gsub("[[:space:]]"; "")) | map(select(length > 0))),
+              ssh_allowed_cidrs: ($cidrs | split(",") | map(gsub("[[:space:]]"; "")) | map(select(length > 0)) | map(if test("/") then . else . + "/32" end)),
               ssh_public_key: ($key | gsub("^[[:space:]]+|[[:space:]]+$"; ""))}' > pipeline.auto.tfvars.json
 
       - name: Inventário antes do destroy

@@ -8,14 +8,6 @@ Este repositório atende a duas entregas:
 
 > ⚠️ **Este projeto gera custos na conta AWS do grupo** (≈ US$ 0,09/hora com tudo ligado; o NAT Gateway e os IPs públicos são cobrados por hora mesmo sem tráfego). Configure o alerta de orçamento **antes** do primeiro apply, mantenha o ambiente ligado só durante testes e apresentações e rode o `infra-destroy` ao terminar. Detalhes em [`docs/custos/estimativas.md`](docs/custos/estimativas.md).
 
-## Integrantes e divisão das demonstrações
-
-| Integrante | Responsável por | Demonstrações (Entrega 2) | Cenários (PM-04) |
-|---|---|---|---|
-| *(nome)* | Terraform, rede, custos | D1 · D4 | Cenário 1 |
-| *(nome)* | Ansible, pipelines | D2 · D3 | Cenários 2 e 3 |
-| *(nome)* | Segurança, backup, documentação | D5 · D6 · D7 | Validação da demanda |
-
 ## Arquitetura
 
 ```

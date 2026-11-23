@@ -1,7 +1,7 @@
 # Alta disponibilidade — proposta (Entrega 2, Parte C)
 
 > **Somente projetada, não implantada.** Diagramas: `docs/diagramas/arquitetura.drawio` + `.png` (implantada) e `docs/diagramas/arquitetura-ha.drawio` + `.png` (proposta). Ao editar um `.drawio`, exporte de novo o PNG (draw.io → Arquivo → Exportar como → PNG).
-> Decisão registrada em `docs/adr/ADR-XXX-alta-disponibilidade.md`.
+> Decisão registrada em `docs/adr/ADR-E2-04-alta-disponibilidade.md`.
 
 ## Ponto de partida (arquitetura implantada)
 
@@ -56,8 +56,6 @@ Não é preciso *sticky session* no ALB.
 
 ## H6. Pontos únicos de falha
 
-> **Conferir com a seção 5.10 da Entrega 1** e manter a numeração de lá. A lista abaixo cobre a arquitetura implantada.
-
 | # | Ponto único de falha (implantada) | Na proposta | Decisão |
 |---|---|---|---|
 | 1 | Uma única AZ | 2 AZs (aplicação e NAT) e 3 AZs (banco) | **Eliminado** |
@@ -71,8 +69,6 @@ Não é preciso *sticky session* no ALB.
 | 9 | Pipeline (GitHub Actions) | Fora do caminho de atendimento; falha impede deploy, não o funcionamento | **Aceito** |
 
 ## H7. Fluxos redesenhados
-
-> Ajustar a numeração para coincidir com os fluxos da Entrega 1.
 
 | Fluxo | Arquitetura implantada | Proposta HA |
 |---|---|---|
@@ -89,8 +85,8 @@ Não é preciso *sticky session* no ALB.
 
 | Versão | Custo mensal estimado | Variação |
 |---|---|---|
-| Arquitetura implantada (substituir pelo cenário A da Entrega 1, se for diferente) | ≈ US$ 68,64 | — |
-| Proposta de alta disponibilidade | ≈ US$ 153,38 | **+123%** |
+| Arquitetura implantada | ≈ US$ 72,43 | — |
+| Proposta de alta disponibilidade | ≈ US$ 153,38 | **+112%** |
 
 **Itens que mais contribuem para o aumento** (detalhes em `docs/custos/estimativas.md`):
 - **Segundo NAT Gateway:** +US$ 33
@@ -98,17 +94,16 @@ Não é preciso *sticky session* no ALB.
 - **Dois nós extras do MongoDB:** +US$ 15
 - **Segunda instância da aplicação:** +US$ 7,6
 
-Em parte, isso é compensado pela remoção do bastion e do EIP da app (−US$ 11).
+Em parte, isso é compensado pela remoção do bastion e do EIP da app (−US$ 15).
 
 ### Esse custo se justifica?
 
 **Para o perfil de uso atual, não.** O KubeShop é a base de um marketplace **em lançamento**, com produtos e pedidos fictícios, sem pagamentos reais e sem SLA acordado com a Zibiska Korp. Uma indisponibilidade de 1 hora (RTO do backup) não gera perda financeira real, e a pipeline recria o ambiente em cerca de 15 minutos. Pagar mais que o dobro por mês para proteger contra a falha de uma AZ não se paga nessa fase.
 
-**Passa a se justificar quando houver vendas reais.** Se uma hora de loja fora do ar custar mais que cerca de US$ 85 por mês, ou se houver SLA contratado, a proposta vale a pena. Um passo intermediário mais barato seria:
+**Passa a se justificar quando houver vendas reais.** Se uma hora de loja fora do ar custar mais que cerca de US$ 80 por mês, ou se houver SLA contratado, a proposta vale a pena. Um passo intermediário mais barato seria:
 - 2 instâncias da aplicação em 2 AZs com ALB;
 - NAT compartilhado;
 - replica set com 2 nós + árbitro;
 
 o que fica perto de US$ 110/mês.
 
-> Revisar esta resposta com o perfil de uso descrito na seção 5.1 da Entrega 1.

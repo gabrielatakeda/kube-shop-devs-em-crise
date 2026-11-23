@@ -1,6 +1,4 @@
-# ADR-XXX: Estratégia de alta disponibilidade (proposta)
-
-> Renumerar seguindo a sequência dos ADRs da Entrega 1.
+# ADR-E2-04: Estratégia de alta disponibilidade (proposta)
 
 - **Status:** proposta (projetada, não implantada)
 - **Data:** 18/11/2026
@@ -25,7 +23,7 @@ Descartamos:
 - **Amazon DocumentDB:** custo mínimo maior e compatibilidade parcial com o MongoDB 8.
 
 Com isso, a loja continua no ar se uma AZ inteira cair, com *failover* automático do banco. **Aceitamos que:**
-- o custo mensal sobe cerca de 123% (de ≈ US$ 69 para ≈ US$ 153);
+- o custo mensal sobe cerca de 112% (de ≈ US$ 72 para ≈ US$ 153);
 - a operação passa a incluir um replica set;
 - a região continua sendo um ponto único de falha, mitigado só pela réplica dos backups em `us-east-1`;
 - **para o perfil atual** (marketplace em lançamento, pedidos fictícios, sem SLA) **a proposta não se paga**, e só deve ser implantada quando houver vendas reais.

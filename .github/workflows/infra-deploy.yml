@@ -131,7 +131,7 @@ jobs:
             '{
               region: $region, availability_zone: $az, environment: $env,
               instance_name: $name, app_instance_type: $app, db_instance_type: $db,
-              ssh_allowed_cidrs: ($cidrs | split(",") | map(gsub("[[:space:]]"; "")) | map(select(length > 0))),
+              ssh_allowed_cidrs: ($cidrs | split(",") | map(gsub("[[:space:]]"; "")) | map(select(length > 0)) | map(if test("/") then . else . + "/32" end)),
               ssh_public_key: ($key | gsub("^[[:space:]]+|[[:space:]]+$"; ""))
             }' > pipeline.auto.tfvars.json
           # Mostra os valores sem a chave pública.
