@@ -190,10 +190,17 @@ data "aws_iam_policy_document" "github_permissions" {
   }
 }
 
-resource "aws_iam_user_policy" "github_permissions" {
-  name   = "${var.project}-pipeline"
-  user   = aws_iam_user.github_actions.name
-  policy = data.aws_iam_policy_document.github_permissions.json
+# Política gerenciada (limite de 6.144 caracteres): a soma das políticas inline
+# de um usuário IAM não pode passar de 2.048, e o load balancer estourou esse limite.
+resource "aws_iam_policy" "github_permissions" {
+  name        = "${var.project}-pipeline"
+  description = "Permissoes da pipeline do KubeShop (GitHub Actions)"
+  policy      = data.aws_iam_policy_document.github_permissions.json
+}
+
+resource "aws_iam_user_policy_attachment" "github_permissions" {
+  user       = aws_iam_user.github_actions.name
+  policy_arn = aws_iam_policy.github_permissions.arn
 }
 
 # ---------------------------------------------------------------- Orçamento
