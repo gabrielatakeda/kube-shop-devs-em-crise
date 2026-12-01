@@ -22,6 +22,7 @@ resource "aws_lb" "app" {
   #checkov:skip=CKV_AWS_91:Logs de acesso do NLB geram custo de S3; os logs da aplicacao ficam no proxy de cada VM (ops logs).
   #checkov:skip=CKV_AWS_150:Protecao contra exclusao impediria o infra-destroy (desativacao exigida pelo escopo).
   #checkov:skip=CKV2_AWS_28:WAF so se aplica a Application Load Balancer; este e um NLB (TCP).
+  #checkov:skip=CKV2_AWS_20:NLB repassa TCP sem ler HTTP; o redirecionamento 80 -> 443 e feito pelo proxy de cada VM (S3).
   name                             = "${local.name}-nlb"
   load_balancer_type               = "network"
   internal                         = false
