@@ -20,6 +20,20 @@
     wait_timeout: 300
   when: ops_restart_services | length > 0
 
+# O "wait" do módulo só vale para state=present (docker compose up --wait);
+# com state=restarted ele não espera o healthcheck. Por isso a espera é feita aqui.
+# Sem falhar: se não ficar saudável em 5 min, a conferência abaixo reprova.
+- name: Aguarda os contêineres ficarem saudáveis
+  ansible.builtin.command:
+    argv: [docker, ps, --all, --filter, "name=kubeshop-", --format, "{{ '{{.Names}}  {{.Status}}' }}"]
+  register: ops_restart_ps
+  changed_when: false
+  until: ops_restart_ps.stdout_lines | reject('search', '[(]healthy[)]') | list | length == 0
+  retries: 30
+  delay: 10
+  failed_when: false
+  when: ops_restart_services | length > 0
+
 - name: Confere o estado após o reinício
   ansible.builtin.include_tasks: ops-health.yml
   when: ops_restart_services | length > 0
