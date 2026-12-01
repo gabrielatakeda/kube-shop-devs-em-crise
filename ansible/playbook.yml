@@ -44,7 +44,7 @@
         that: item in kubeshop_secrets
         fail_msg: "Parâmetro {{ secrets_prefix }}/{{ item }} não encontrado no SSM"
         quiet: true
-      loop: [mongo-root-password, mongo-app-password, mongo-backup-password]
+      loop: [mongo-root-password, mongo-app-password, mongo-backup-password, tls-cert, tls-key]
 
 # O bastion vem primeiro, em um play próprio: app e banco são acessados através
 # dele, então ele precisa estar pronto (inclusive após um eventual reinício).
@@ -95,9 +95,12 @@
     - backup
     - verify
 
-- name: Aplicação (VM pública, SSH somente via bastion)
+# VMs da aplicação atrás do load balancer, uma por vez (atualização gradual):
+# enquanto uma é atualizada e verificada, a outra continua atendendo.
+- name: Aplicação (VMs privadas atrás do load balancer, SSH somente via bastion)
   hosts: app
   become: true
+  serial: 1
   roles:
     - kubeshop_app
     - verify

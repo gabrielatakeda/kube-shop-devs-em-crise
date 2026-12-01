@@ -99,6 +99,30 @@ data "aws_iam_policy_document" "github_permissions" {
     }
   }
 
+  # Load balancer da aplicação (NLB, target groups e listeners).
+  statement {
+    sid       = "LoadBalancer"
+    actions   = ["elasticloadbalancing:*"]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = [var.region]
+    }
+  }
+
+  # O primeiro load balancer da conta cria a service-linked role do ELB.
+  statement {
+    sid       = "ElbServiceLinkedRole"
+    actions   = ["iam:CreateServiceLinkedRole"]
+    resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/elasticloadbalancing.amazonaws.com/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:AWSServiceName"
+      values   = ["elasticloadbalancing.amazonaws.com"]
+    }
+  }
+
   # State e bucket de backup do projeto.
   statement {
     sid     = "S3Projeto"

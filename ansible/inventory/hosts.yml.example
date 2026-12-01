@@ -6,7 +6,6 @@ all:
     kubeshop_env: dev
     bastion_public_ip: 203.0.113.5
     app_public_ip: 203.0.113.10
-    app_private_ip: 10.20.1.10
     db_private_ip: 10.20.11.20
     backup_bucket: kubeshop-dev-backup-000000000000
     db_data_volume_id: vol-0123456789abcdef0
@@ -18,8 +17,12 @@ all:
           ansible_host: 203.0.113.5
     app:
       hosts:
-        kubeshop-app:
-          ansible_host: 10.20.1.10
+        kubeshop-app-1:
+          ansible_host: 10.20.11.30
+          ansible_ssh_common_args: >-
+            -o ProxyCommand="ssh -W %h:%p -o StrictHostKeyChecking=accept-new -o BatchMode=yes ubuntu@203.0.113.5"
+        kubeshop-app-2:
+          ansible_host: 10.20.11.31
           ansible_ssh_common_args: >-
             -o ProxyCommand="ssh -W %h:%p -o StrictHostKeyChecking=accept-new -o BatchMode=yes ubuntu@203.0.113.5"
     db:

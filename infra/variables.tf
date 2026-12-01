@@ -97,6 +97,17 @@ variable "app_instance_type" {
   default     = "t3.micro"
 }
 
+variable "app_count" {
+  type        = number
+  description = "Quantidade de VMs da aplicação atrás do load balancer (parâmetro 'app_count' da pipeline)."
+  default     = 2
+
+  validation {
+    condition     = var.app_count >= 1 && var.app_count <= 4 && floor(var.app_count) == var.app_count
+    error_message = "app_count deve ser um inteiro de 1 a 4."
+  }
+}
+
 variable "db_instance_type" {
   type        = string
   description = "Tipo da VM do MongoDB."

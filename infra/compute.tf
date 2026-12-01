@@ -73,14 +73,18 @@ resource "aws_eip_association" "bastion" {
   allocation_id = aws_eip.bastion.id
 }
 
-# ---------------------------------------------------------------- VM da aplicação
-# Sub-rede pública, IP fixo (EIP) para a loja em HTTPS. SSH somente via bastion.
+# ---------------------------------------------------------------- VMs da aplicação
+# var.app_count VMs iguais na sub-rede privada, sem IP público. A loja é
+# publicada pelo load balancer (lb.tf); SSH somente via bastion. Saída para
+# pacotes e imagens pelo NAT.
 resource "aws_instance" "app" {
   #checkov:skip=CKV_AWS_126:Monitoramento detalhado (1 min) e cobrado por metrica; o basico (5 min) basta para o escopo.
   #checkov:skip=CKV2_AWS_41:A VM da aplicacao nao acessa APIs da AWS; sem role e o menor privilegio possivel (S5).
+  count = var.app_count
+
   ami                         = local.ami_id
   instance_type               = var.app_instance_type
-  subnet_id                   = aws_subnet.public.id
+  subnet_id                   = aws_subnet.private.id
   vpc_security_group_ids      = [aws_security_group.app.id]
   key_name                    = aws_key_pair.group.key_name
   associate_public_ip_address = false
@@ -100,28 +104,18 @@ resource "aws_instance" "app" {
     encrypted             = true
     kms_key_id            = aws_kms_key.main.arn
     delete_on_termination = true
-    tags                  = { Name = "${var.instance_name}-app-root" }
+    tags                  = { Name = "${var.instance_name}-app-${count.index + 1}-root" }
   }
 
-  tags = { Name = "${var.instance_name}-app", funcao = "aplicacao" }
+  tags = { Name = "${var.instance_name}-app-${count.index + 1}", funcao = "aplicacao" }
 
   # Nova AMI publicada pela Canonical não deve recriar a VM (plan limpo).
   lifecycle {
     ignore_changes = [ami]
   }
-}
 
-# IP público estático da loja (URL da aplicação).
-resource "aws_eip" "app" {
-  domain = "vpc"
-  tags   = { Name = "${local.name}-eip-app" }
-
-  depends_on = [aws_internet_gateway.main]
-}
-
-resource "aws_eip_association" "app" {
-  instance_id   = aws_instance.app.id
-  allocation_id = aws_eip.app.id
+  # A rota pelo NAT precisa existir para a VM baixar pacotes e imagens no Ansible.
+  depends_on = [aws_route.private_nat]
 }
 
 # ---------------------------------------------------------------- VM do banco

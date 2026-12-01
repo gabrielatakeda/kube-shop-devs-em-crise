@@ -25,11 +25,16 @@ on:
         options: [dev, homolog, prod]
         default: dev
       instance_name:
-        description: Prefixo das VMs (<nome>-app e <nome>-db)
+        description: Prefixo das VMs (<nome>-app-1, <nome>-app-2... e <nome>-db)
         type: string
         default: kubeshop
+      app_count:
+        description: Quantidade de VMs da aplicação atrás do load balancer
+        type: choice
+        options: ["1", "2", "3", "4"]
+        default: "2"
       app_instance_type:
-        description: Tipo da VM da aplicação
+        description: Tipo das VMs da aplicação
         type: string
         default: t3.micro
       db_instance_type:
@@ -92,6 +97,7 @@ jobs:
       IN_ENVIRONMENT: ${{ inputs.environment }}
       IN_INSTANCE_NAME: ${{ inputs.instance_name }}
       IN_APP_TYPE: ${{ inputs.app_instance_type }}
+      IN_APP_COUNT: ${{ inputs.app_count }}
       IN_DB_TYPE: ${{ inputs.db_instance_type }}
       IN_SSH_CIDR: ${{ inputs.ssh_allowed_cidr || vars.SSH_ALLOWED_CIDR }}
       SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
@@ -125,12 +131,13 @@ jobs:
             --arg env "$IN_ENVIRONMENT" \
             --arg name "$IN_INSTANCE_NAME" \
             --arg app "$IN_APP_TYPE" \
+            --argjson count "$IN_APP_COUNT" \
             --arg db "$IN_DB_TYPE" \
             --arg cidrs "$IN_SSH_CIDR" \
             --arg key "$SSH_PUBLIC_KEY" \
             '{
               region: $region, availability_zone: $az, environment: $env,
-              instance_name: $name, app_instance_type: $app, db_instance_type: $db,
+              instance_name: $name, app_instance_type: $app, app_count: $count, db_instance_type: $db,
               ssh_allowed_cidrs: ($cidrs | split(",") | map(gsub("[[:space:]]"; "")) | map(select(length > 0)) | map(if test("/") then . else . + "/32" end)),
               ssh_public_key: ($key | gsub("^[[:space:]]+|[[:space:]]+$"; ""))
             }' > pipeline.auto.tfvars.json
@@ -309,23 +316,38 @@ jobs:
         run: |
           set -euo pipefail
           URL="$(jq -r .app_url.value tf-outputs.json)"
+          # Load balancer: todas as VMs da aplicação precisam estar "healthy" (até ~4 min).
+          ESPERADO="$(jq -r '.app_private_ips.value | length' tf-outputs.json)"
+          for TG in $(jq -r '.app_target_group_arns.value[]' tf-outputs.json); do
+            for i in $(seq 1 24); do
+              SAUDAVEIS="$(aws elbv2 describe-target-health --target-group-arn "$TG" \
+                --query "length(TargetHealthDescriptions[?TargetHealth.State=='healthy'])" --output text)"
+              [[ "$SAUDAVEIS" == "$ESPERADO" ]] && break
+              sleep 10
+            done
+            echo "Target group ${TG##*/targetgroup/}: $SAUDAVEIS de $ESPERADO VM(s) saudáveis"
+            [[ "$SAUDAVEIS" == "$ESPERADO" ]] || {
+              aws elbv2 describe-target-health --target-group-arn "$TG" --output table
+              echo "::error::nem todas as VMs estão saudáveis no load balancer"; exit 1; }
+          done
           echo "HTTP -> HTTPS:"; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "http://${URL#https://}/"
           echo "Readiness:";     curl -fsSk --retry 5 --retry-delay 5 --retry-all-errors "$URL/api/health/ready"; echo
           VERSION="$(curl -fsSk "$URL/api/info" | jq -r .version)"
           echo "Versão: $VERSION"
           [[ "$VERSION" == "$IN_DOCKER_TAG" ]] || { echo "::error::versão $VERSION diferente de $IN_DOCKER_TAG"; exit 1; }
-          # Isolamento: a VM da aplicação não aceita SSH direto da internet (só via bastion).
+          # Isolamento: o endereço público da loja não aceita SSH (só 80/443; SSH via bastion).
           APP_IP="$(jq -r .app_public_ip.value tf-outputs.json)"
           if timeout 8 bash -c "exec 3<>/dev/tcp/${APP_IP}/22" 2>/dev/null; then
-            echo "::error::porta 22 da VM da aplicação acessível pela internet"; exit 1
+            echo "::error::porta 22 acessível no endereço público da loja"; exit 1
           fi
-          echo "SSH direto na VM da aplicação: bloqueado (esperado)"
+          echo "SSH pelo endereço da loja: bloqueado (esperado)"
           {
             echo "## Aplicação"
-            echo "- URL: $URL"
+            echo "- URL (load balancer): $URL"
+            echo "- VMs da aplicação saudáveis no load balancer: $ESPERADO"
             echo "- Versão em execução: \`$VERSION\`"
             echo "- Bastion: \`ssh ubuntu@$(jq -r .bastion_public_ip.value tf-outputs.json)\`"
-            echo "- SSH direto na VM da aplicação: bloqueado"
+            echo "- SSH pelo endereço da loja: bloqueado"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publica log do Ansible

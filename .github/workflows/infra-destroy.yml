@@ -155,6 +155,8 @@ jobs:
                                     --query 'Reservations[].Instances[].InstanceId' --output text)"
           check "NAT gateways"  "$(aws ec2 describe-nat-gateways --filter "Name=tag:projeto,Values=kubeshop" "Name=tag:ambiente,Values=${IN_ENVIRONMENT}" "Name=state,Values=pending,available,deleting" \
                                     --query 'NatGateways[].NatGatewayId' --output text)"
+          check "Load balancer" "$(aws elbv2 describe-load-balancers --names "kubeshop-${IN_ENVIRONMENT}-nlb" \
+                                    --query 'LoadBalancers[].LoadBalancerArn' --output text 2>/dev/null || true)"
           check "IPs públicos (EIP)" "$(aws ec2 describe-addresses "${F[@]}" --query 'Addresses[].PublicIp' --output text)"
           check "Volumes EBS"   "$(aws ec2 describe-volumes "${F[@]}" --query 'Volumes[].VolumeId' --output text)"
           check "Snapshots"     "$(aws ec2 describe-snapshots --owner-ids self "${F[@]}" --query 'Snapshots[].SnapshotId' --output text)"

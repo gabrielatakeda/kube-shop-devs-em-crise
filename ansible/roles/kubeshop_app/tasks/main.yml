@@ -27,37 +27,24 @@
   no_log: true
   notify: Recria api
 
-# S3: certificado autoassinado para o IP público. O nome do arquivo inclui o IP:
-# se o EIP mudar, um novo certificado é gerado automaticamente.
-- name: Gera certificado TLS autoassinado
-  ansible.builtin.command:
-    argv:
-      - openssl
-      - req
-      - -x509
-      - -newkey
-      - rsa:2048
-      - -sha256
-      - -days
-      - "365"
-      - -nodes
-      - -keyout
-      - "{{ kubeshop_root }}/app/tls/{{ app_public_ip }}.key"
-      - -out
-      - "{{ kubeshop_root }}/app/tls/{{ app_public_ip }}.crt"
-      - -subj
-      - "/O=Zibiska Korp/CN={{ app_public_ip }}"
-      - -addext
-      - "subjectAltName=IP:{{ app_public_ip }}"
-    creates: "{{ kubeshop_root }}/app/tls/{{ app_public_ip }}.crt"
-  notify: Recria proxy
-
-- name: Restringe a chave privada TLS
-  ansible.builtin.file:
-    path: "{{ kubeshop_root }}/app/tls/{{ app_public_ip }}.key"
+# S3: certificado autoassinado para o IP do load balancer, gerado pelo Terraform
+# e guardado no SSM (lb.tf). Todas as VMs usam o MESMO certificado, então o
+# navegador vê o mesmo certificado qualquer que seja a VM que responda.
+# O nome do arquivo inclui o IP: se o IP mudar, os arquivos novos são gravados.
+- name: Grava o certificado e a chave TLS
+  ansible.builtin.copy:
+    dest: "{{ kubeshop_root }}/app/tls/{{ app_public_ip }}.{{ item.ext }}"
+    content: "{{ hostvars['localhost']['kubeshop_secrets'][item.param] }}"
     owner: root
     group: root
-    mode: "0600"
+    mode: "{{ item.mode }}"
+  loop:
+    - { param: tls-cert, ext: crt, mode: "0644" }
+    - { param: tls-key, ext: key, mode: "0600" }
+  loop_control:
+    label: "{{ item.ext }}"
+  no_log: true
+  notify: Recria proxy
 
 - name: Configuração do proxy HTTPS
   ansible.builtin.template:
